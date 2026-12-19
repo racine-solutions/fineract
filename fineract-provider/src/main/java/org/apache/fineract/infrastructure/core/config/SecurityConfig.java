@@ -136,6 +136,8 @@ public class SecurityConfig {
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.PUT, "/api/*/instance-mode")).permitAll()
                     // Brevo's email webhook: checks its own token (BrevoWebhookApiResource)
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.POST, "/api/*/comm/webhooks/brevo")).permitAll()
+                    // BackOffice subscription push: checks its own HMAC signature (SubscriptionSyncApiResource)
+                    .requestMatchers(API_MATCHER.matcher(HttpMethod.POST, "/api/*/racine/subscription/sync")).permitAll()
                     // businessdate
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.GET, "/api/*/businessdate/*"))
                     .hasAnyAuthority(ALL_FUNCTIONS, ALL_FUNCTIONS_READ, "READ_BUSINESS_DATE")

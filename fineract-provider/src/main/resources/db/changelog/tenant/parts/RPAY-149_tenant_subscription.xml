@@ -1,0 +1,112 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<!--
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements. See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership. The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied. See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+-->
+
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+    <!-- RPAY-149: the tenant's RacinePay subscription, pushed by the BackOffice. Fineract never calls the BackOffice;
+         it keeps this copy and works from it alone. -->
+    <changeSet id="rpay149-1-subscription" author="racine">
+        <!-- One row: the tenant's expiry settings, renewal details and when the last snapshot arrived -->
+        <createTable tableName="m_racine_subscription">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_code" type="VARCHAR(20)"/>
+            <column name="on_expiry" type="VARCHAR(20)" defaultValue="BLOCK_ALL">
+                <constraints nullable="false"/>
+            </column>
+            <column name="grace_days" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="renewal_amount" type="DECIMAL(19,6)"/>
+            <column name="renewal_currency" type="VARCHAR(3)"/>
+            <column name="pay_to" type="VARCHAR(255)"/>
+            <column name="support_name" type="VARCHAR(150)"/>
+            <column name="support_email" type="VARCHAR(150)"/>
+            <column name="support_phone" type="VARCHAR(30)"/>
+            <column name="snapshot_hash" type="VARCHAR(64)"/>
+            <column name="sent_at" type="DATETIME"/>
+            <column name="last_synced_at" type="DATETIME"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="rpay149-2-subscription-payment" author="racine">
+        <createTable tableName="m_racine_subscription_payment">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="backoffice_id" type="BIGINT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_racine_subscription_payment_bo"/>
+            </column>
+            <column name="reference" type="VARCHAR(50)"/>
+            <column name="amount" type="DECIMAL(19,6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="currency" type="VARCHAR(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="paid_on" type="DATE"/>
+            <column name="period_start" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="period_end" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="plan" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="method" type="VARCHAR(30)"/>
+            <column name="paid_by" type="VARCHAR(255)"/>
+            <column name="status" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- When Fineract first heard of this payment: the new-subscription message is sent once, from here -->
+            <column name="first_seen_at" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="rpay149-3-subscription-contact" author="racine">
+        <!-- The MFI's points of contact from the BackOffice: who gets renewal reminders -->
+        <createTable tableName="m_racine_subscription_contact">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="role" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="full_name" type="VARCHAR(150)"/>
+            <column name="email" type="VARCHAR(150)"/>
+            <column name="mobile" type="VARCHAR(30)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="rpay149-4-permission" author="racine">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM m_permission WHERE code = 'READ_TENANTSUBSCRIPTION'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="configuration"/>
+            <column name="code" value="READ_TENANTSUBSCRIPTION"/>
+            <column name="entity_name" value="TENANTSUBSCRIPTION"/>
+            <column name="action_name" value="READ"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>
