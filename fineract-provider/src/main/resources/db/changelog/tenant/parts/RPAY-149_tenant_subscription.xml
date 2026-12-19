@@ -109,4 +109,64 @@
             <column name="can_maker_checker" valueBoolean="false"/>
         </insert>
     </changeSet>
+    <!-- Renewal reminders Fineract sends to the institution's points of contact: one row per email (all contacts on
+         one email) and per distinct mobile number, so each reminder goes out once and a failed one can be retried. -->
+    <changeSet id="rpay149-5-subscription-reminder" author="racine">
+        <createTable tableName="m_racine_subscription_reminder">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- Which reminder, e.g. DUE_9:2027-01-15 or NEW:7001 (a payment's BackOffice id) -->
+            <column name="reminder_key" type="VARCHAR(60)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kind" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="due_date" type="DATE"/>
+            <column name="channel" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="recipient" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="detail" type="VARCHAR(1000)"/>
+            <column name="attempts" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_attempt_at" type="DATETIME"/>
+        </createTable>
+        <addUniqueConstraint tableName="m_racine_subscription_reminder" columnNames="reminder_key, channel, recipient"
+                             constraintName="uq_racine_subscription_reminder"/>
+    </changeSet>
+    <changeSet id="rpay149-6-reminder-job" author="racine">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">select count(1) from job where short_name = 'SUB_RMD'</sqlCheck>
+        </preConditions>
+        <insert tableName="job">
+            <column name="name" value="Send Subscription Reminders"/>
+            <column name="display_name" value="Send Subscription Reminders"/>
+            <column name="cron_expression" value="0 0 8 * * ?"/>
+            <column name="create_time" valueDate="${current_datetime}"/>
+            <column name="task_priority" valueNumeric="5"/>
+            <column name="group_name"/>
+            <column name="previous_run_start_time"/>
+            <column name="job_key" value="Send Subscription Reminders _ DEFAULT"/>
+            <column name="initializing_errorlog"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="currently_running" valueBoolean="false"/>
+            <column name="updates_allowed" valueBoolean="true"/>
+            <column name="scheduler_group" valueNumeric="0"/>
+            <column name="is_misfired" valueBoolean="false"/>
+            <column name="node_id" valueNumeric="1"/>
+            <column name="is_mismatched_job" valueBoolean="false"/>
+            <column name="short_name" value="SUB_RMD"/>
+        </insert>
+    </changeSet>
 </databaseChangeLog>

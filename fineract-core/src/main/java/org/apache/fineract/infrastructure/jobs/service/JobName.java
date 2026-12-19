@@ -63,6 +63,7 @@ public enum JobName {
     WORKING_CAPITAL_LOAN_COB_JOB("Working Capital Loan COB"), //
     RETAINED_EARNING("Retained Earning Job"), //
     SEND_DUE_CAMPAIGNS("Send Due Campaigns"), //
+    SEND_SUBSCRIPTION_REMINDERS("Send Subscription Reminders"), //
     ; //
 
     private final String name;

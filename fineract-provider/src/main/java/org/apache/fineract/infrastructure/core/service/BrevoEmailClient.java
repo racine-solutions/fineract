@@ -206,6 +206,37 @@ public class BrevoEmailClient {
         }
     }
 
+    /**
+     * Sends one HTML email to several addresses at once (all on the To line) under a given sender name instead of the
+     * tenant's, and reports what Brevo answered instead of throwing. Used for messages from Racine Solutions itself.
+     */
+    public Result sendHtmlAs(final String to, final String subject, final String html, final String senderNameOverride) {
+        final List<Map<String, String>> recipients = recipients(to, null);
+        if (recipients.isEmpty()) {
+            return new Result(400, null, "No recipient address");
+        }
+        final Map<String, Object> payload;
+        try {
+            payload = payload(recipients, subject, html, true, null);
+        } catch (PlatformEmailSendException e) {
+            return new Result(0, null, e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+        }
+        if (StringUtils.isNotBlank(senderNameOverride)) {
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> sender = (Map<String, Object>) payload.get("sender");
+            sender.put("name", StringUtils.abbreviate(senderNameOverride.trim(), 70));
+        }
+        try {
+            final HttpResponse<String> response = post(payload);
+            return new Result(response.statusCode(), null, response.body());
+        } catch (IOException e) {
+            return new Result(0, null, "Could not reach the email service: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new Result(0, null, "Interrupted while sending");
+        }
+    }
+
     private static List<Map<String, String>> recipients(final String to, final String toName) {
         final List<Map<String, String>> recipients = new ArrayList<>();
         Arrays.stream(StringUtils.defaultString(to).split("[,;]")).map(String::trim).filter(StringUtils::isNotBlank).forEach(address -> {

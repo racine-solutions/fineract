@@ -223,7 +223,7 @@ public class SMSNotificationWritePlatformServiceImpl implements SmsNotificationW
      * egosms answers HTTP 200 even when it refuses a message; the JSON "Status" field says whether it was accepted. A
      * body without that field is treated as accepted so other gateways keep working.
      */
-    static boolean isGatewayAccepted(String body) {
+    public static boolean isGatewayAccepted(String body) {
         if (body == null || body.isBlank()) {
             return true;
         }

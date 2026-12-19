@@ -39,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.fineract.racine.subscription.data.SubscriptionSnapshot;
 import org.apache.fineract.racine.subscription.data.SubscriptionStatusData;
 import org.apache.fineract.racine.subscription.service.SubscriptionReadService;
+import org.apache.fineract.racine.subscription.service.SubscriptionReminderService;
 import org.apache.fineract.racine.subscription.service.SubscriptionSnapshotParser;
 import org.apache.fineract.racine.subscription.service.SubscriptionSyncService;
 import org.apache.fineract.racine.subscription.service.SubscriptionSyncSignature;
@@ -59,12 +60,14 @@ public class SubscriptionSyncApiResource {
 
     private final SubscriptionSyncService syncService;
     private final SubscriptionReadService readService;
+    private final SubscriptionReminderService reminderService;
     private final String secret;
 
     public SubscriptionSyncApiResource(final SubscriptionSyncService syncService, final SubscriptionReadService readService,
-            @Value("${racine.subscription.sync-secret:}") final String secret) {
+            final SubscriptionReminderService reminderService, @Value("${racine.subscription.sync-secret:}") final String secret) {
         this.syncService = syncService;
         this.readService = readService;
+        this.reminderService = reminderService;
         this.secret = secret;
     }
 
@@ -91,6 +94,10 @@ public class SubscriptionSyncApiResource {
         }
         final String hash = sha256(body);
         final SubscriptionSyncService.Outcome outcome = syncService.apply(snapshot, hash);
+        if (outcome == SubscriptionSyncService.Outcome.APPLIED) {
+            // A new payment gets its confirmation now, not at the next daily run
+            reminderService.afterPush();
+        }
         final SubscriptionStatusData status = readService.status();
         final Map<String, Object> result = new LinkedHashMap<>();
         result.put("outcome", outcome.name());

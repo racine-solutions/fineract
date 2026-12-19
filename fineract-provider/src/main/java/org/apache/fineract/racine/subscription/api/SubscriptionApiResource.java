@@ -27,8 +27,10 @@ import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
 import org.apache.fineract.racine.subscription.data.SubscriptionDetailsData;
+import org.apache.fineract.racine.subscription.data.SubscriptionReminderData;
 import org.apache.fineract.racine.subscription.data.SubscriptionStatusData;
 import org.apache.fineract.racine.subscription.service.SubscriptionReadService;
+import org.apache.fineract.racine.subscription.service.SubscriptionReminderService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,6 +46,7 @@ public class SubscriptionApiResource {
 
     private final PlatformSecurityContext context;
     private final SubscriptionReadService readService;
+    private final SubscriptionReminderService reminderService;
 
     @GET
     @Produces({ MediaType.APPLICATION_JSON })
@@ -62,5 +65,15 @@ public class SubscriptionApiResource {
     public SubscriptionStatusData status() {
         context.authenticatedUser();
         return readService.status();
+    }
+
+    @GET
+    @Path("reminders")
+    @Produces({ MediaType.APPLICATION_JSON })
+    @Operation(summary = "Renewal reminders", description = "Whether this server sends reminders, the latest emails and SMS sent "
+            + "to the institution's contacts, and the reminders still to come. Needs READ_TENANTSUBSCRIPTION.")
+    public SubscriptionReminderData reminders() {
+        context.authenticatedUser().validateHasReadPermission(RESOURCE);
+        return reminderService.overview();
     }
 }
