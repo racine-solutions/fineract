@@ -39,6 +39,8 @@ import org.apache.fineract.infrastructure.security.handler.OidcLogoutSuccessHand
 import org.apache.fineract.infrastructure.security.service.AuthTenantDetailsService;
 import org.apache.fineract.infrastructure.security.service.FineractOidcUserService;
 import org.apache.fineract.infrastructure.security.service.TenantOidcConfigService;
+import org.apache.fineract.racine.subscription.filter.SubscriptionGateFilter;
+import org.apache.fineract.racine.subscription.service.SubscriptionGate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -84,6 +86,9 @@ import org.springframework.security.web.context.SecurityContextHolderFilter;
 @Order(100)
 @EnableConfigurationProperties(FineractProperties.class)
 public class OidcFederationSecurityConfig {
+
+    @Autowired
+    private SubscriptionGate subscriptionGate;
 
     @Autowired
     private FineractProperties fineractProperties;
@@ -139,7 +144,9 @@ public class OidcFederationSecurityConfig {
                 .addFilterAfter(businessDateFilter(), OidcTenantAwareFilter.class)
                 .addFilterAfter(requestResponseFilter(), ExceptionTranslationFilter.class)
                 .addFilterAfter(correlationHeaderFilter(), RequestResponseFilter.class)
-                .addFilterAfter(fineractInstanceModeApiFilter(), CorrelationHeaderFilter.class);
+                .addFilterAfter(fineractInstanceModeApiFilter(), CorrelationHeaderFilter.class)
+                // RPAY-149: expired RacinePay subscription -> sign-in blocked or read-only
+                .addFilterAfter(new SubscriptionGateFilter(subscriptionGate), FineractInstanceModeApiFilter.class);
 
         // LoanCOB and idempotency filters (same ordering as SecurityConfig and AuthorizationServerConfig)
         if (loanCOBFilterHelper != null) {
