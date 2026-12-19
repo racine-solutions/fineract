@@ -80,6 +80,22 @@ class SMSNotificationWritePlatformServiceImplTest {
     }
 
     @Test
+    void localNumbersGetTheCountryCodeBeforeTheyReachTheGateway() {
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("0785154434", "256")).isEqualTo("256785154434");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("785154434", "256")).isEqualTo("256785154434");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("+256 785 154434", "256")).isEqualTo("256785154434");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("256785154434", "256")).isEqualTo("256785154434");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("0785154434", null)).isEqualTo("256785154434");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("0785154434", "256")).hasSize(12);
+    }
+
+    @Test
+    void numbersThatCannotBeMadeInternationalArePassedOnUnchanged() {
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber("07851544", "256")).isEqualTo("07851544");
+        assertThat(SMSNotificationWritePlatformServiceImpl.gatewayNumber(null, "256")).isNull();
+    }
+
+    @Test
     void numbersAreMaskedInTheLog() {
         assertThat(SMSNotificationWritePlatformServiceImpl.maskNumber("256785154434")).isEqualTo("***434");
         assertThat(SMSNotificationWritePlatformServiceImpl.maskNumber(null)).isEqualTo("***");

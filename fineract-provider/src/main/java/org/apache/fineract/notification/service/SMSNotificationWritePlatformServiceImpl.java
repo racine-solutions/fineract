@@ -64,6 +64,7 @@ import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
 import org.apache.fineract.portfolio.shareaccounts.domain.ShareAccount;
 import org.apache.fineract.portfolio.shareaccounts.domain.ShareAccountTransaction;
+import org.apache.fineract.racine.campaigns.service.PhoneNumbers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 
@@ -166,6 +167,7 @@ public class SMSNotificationWritePlatformServiceImpl implements SmsNotificationW
 
         // Every message, core or self-service, passes here: hold it to one SMS and sign it with the tenant if it fits
         messageData.setMessage(SmsText.fit(messageData.getMessage()));
+        messageData.setNumber(gatewayNumber(messageData.getNumber(), getConfigProperty("sms.default.country.code")));
 
         Gson gson = new GsonBuilder().create();
 
@@ -240,6 +242,20 @@ public class SMSNotificationWritePlatformServiceImpl implements SmsNotificationW
         } catch (RuntimeException e) {
             return true;
         }
+    }
+
+    /**
+     * The gateway refuses numbers without the country code, so a local number such as 0785154434 goes out as
+     * 256785154434. A number that cannot be made international is passed on unchanged and the gateway's refusal is
+     * recorded as usual.
+     */
+    static String gatewayNumber(String number, String countryCode) {
+        String international = PhoneNumbers.international(number, StringUtils.defaultIfBlank(countryCode, "256").trim());
+        if (international == null) {
+            log.warn("Could not put SMS number {} in international form; sending it as entered", maskNumber(number));
+            return number;
+        }
+        return international;
     }
 
     static String maskNumber(String number) {
