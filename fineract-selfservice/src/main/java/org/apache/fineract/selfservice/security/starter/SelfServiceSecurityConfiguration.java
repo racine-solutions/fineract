@@ -104,6 +104,9 @@ public class SelfServiceSecurityConfiguration {
     private IdempotencyStoreHelper idempotencyStoreHelper;
 
     @Autowired
+    private org.apache.fineract.racine.subscription.service.SubscriptionGate subscriptionGate;
+
+    @Autowired
     private SelfServiceAuthenticationTokenService tokenService;
 
     @Autowired
@@ -128,6 +131,9 @@ public class SelfServiceSecurityConfiguration {
                         requestResponseFilter(), ExceptionTranslationFilter.class)
                 .addFilterAfter(correlationHeaderFilter(), RequestResponseFilter.class).addFilterAfter(fineractInstanceModeApiFilter(),
                         CorrelationHeaderFilter.class)
+                // RPAY-149: an expired RacinePay subscription set to "Block all sign-ins" stops members too
+                .addFilterAfter(new org.apache.fineract.racine.subscription.filter.SubscriptionGateFilter(subscriptionGate),
+                        org.apache.fineract.infrastructure.instancemode.filter.FineractInstanceModeApiFilter.class)
                 // View-only users: refuse every data-changing request once the user is authenticated and authorized
                 .addFilterAfter(new org.apache.fineract.selfservice.security.filter.SelfServiceViewOnlyFilter(),
                         org.springframework.security.web.access.intercept.AuthorizationFilter.class)

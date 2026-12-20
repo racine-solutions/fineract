@@ -48,6 +48,8 @@ import org.apache.fineract.infrastructure.security.service.TemporaryPasswordAwar
 import org.apache.fineract.infrastructure.security.service.TenantAwareJpaPlatformUserDetailsService;
 import org.apache.fineract.infrastructure.security.service.TwoFactorService;
 import org.apache.fineract.notification.service.UserNotificationService;
+import org.apache.fineract.racine.subscription.filter.SubscriptionGateFilter;
+import org.apache.fineract.racine.subscription.service.SubscriptionGate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
@@ -84,6 +86,9 @@ public class SecurityConfig {
     private static final String ALL_FUNCTIONS = "ALL_FUNCTIONS";
     private static final String ALL_FUNCTIONS_READ = "ALL_FUNCTIONS_READ";
     private static final String ALL_FUNCTIONS_WRITE = "ALL_FUNCTIONS_WRITE";
+
+    @Autowired
+    private SubscriptionGate subscriptionGate;
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -136,6 +141,8 @@ public class SecurityConfig {
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.PUT, "/api/*/instance-mode")).permitAll()
                     // Brevo's email webhook: checks its own token (BrevoWebhookApiResource)
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.POST, "/api/*/comm/webhooks/brevo")).permitAll()
+                    // BackOffice subscription push: checks its own HMAC signature (SubscriptionSyncApiResource)
+                    .requestMatchers(API_MATCHER.matcher(HttpMethod.POST, "/api/*/racine/subscription/sync")).permitAll()
                     // businessdate
                     .requestMatchers(API_MATCHER.matcher(HttpMethod.GET, "/api/*/businessdate/*"))
                     .hasAnyAuthority(ALL_FUNCTIONS, ALL_FUNCTIONS_READ, "READ_BUSINESS_DATE")
@@ -423,7 +430,9 @@ public class SecurityConfig {
                 .addFilterBefore(tenantAwareBasicAuthenticationFilter(), SecurityContextHolderFilter.class)
                 .addFilterAfter(requestResponseFilter(), ExceptionTranslationFilter.class)
                 .addFilterAfter(correlationHeaderFilter(), RequestResponseFilter.class)
-                .addFilterAfter(fineractInstanceModeApiFilter(), CorrelationHeaderFilter.class);
+                .addFilterAfter(fineractInstanceModeApiFilter(), CorrelationHeaderFilter.class)
+                // RPAY-149: expired RacinePay subscription -> sign-in blocked or read-only
+                .addFilterAfter(new SubscriptionGateFilter(subscriptionGate), FineractInstanceModeApiFilter.class);
 
         if (loanCOBFilterHelper != null) {
             http.addFilterAfter(loanCOBApiFilter(), FineractInstanceModeApiFilter.class).addFilterAfter(idempotencyStoreFilter(),
