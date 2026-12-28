@@ -18,6 +18,7 @@
  */
 package org.apache.fineract.racine.subscription.data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.apache.fineract.racine.subscription.domain.ExpiryAction;
 import org.apache.fineract.racine.subscription.domain.SubscriptionLevel;
@@ -39,11 +40,20 @@ import org.apache.fineract.racine.subscription.domain.SubscriptionPlan;
  */
 public record SubscriptionStatusData(SubscriptionLevel level, SubscriptionPlan plan, LocalDate coveredFrom, LocalDate coveredUntil,
         LocalDate dueDate, Long daysLeft, ExpiryAction onExpiry, int graceDays, LocalDate graceEndsOn, LocalDate restrictedFrom,
-        String lastSyncedAt) {
+        String lastSyncedAt, Outstanding outstanding) {
+
+    /** What the institution still owes on subscriptions it has part-paid (RMP-75). Null when nothing is owed. */
+    public record Outstanding(BigDecimal balance, String currency) {
+    }
+
+    public SubscriptionStatusData withOutstanding(final Outstanding owed) {
+        return new SubscriptionStatusData(level, plan, coveredFrom, coveredUntil, dueDate, daysLeft, onExpiry, graceDays, graceEndsOn,
+                restrictedFrom, lastSyncedAt, owed);
+    }
 
     public static SubscriptionStatusData unknown(final ExpiryAction onExpiry, final int graceDays, final String lastSyncedAt) {
         return new SubscriptionStatusData(SubscriptionLevel.UNKNOWN, null, null, null, null, null, onExpiry, graceDays, null, null,
-                lastSyncedAt);
+                lastSyncedAt, null);
     }
 
     /** True once the tenant's expiry action applies. */

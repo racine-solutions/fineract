@@ -22,6 +22,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -56,4 +57,24 @@ public class SmsNotificationAccountTransaction extends AbstractAuditableWithUTCD
 
     @Column(name = "note", length = 500)
     private String note;
+
+    /** ACTIVE, or REVERSED once the top-up has been taken back off the account. */
+    @Column(name = "status", nullable = false, length = 10)
+    private String status = STATUS_ACTIVE;
+
+    @Column(name = "reversal_reason", length = 500)
+    private String reversalReason;
+
+    @Column(name = "reversed_on_utc")
+    private OffsetDateTime reversedOnUtc;
+
+    @Column(name = "reversed_by")
+    private Long reversedBy;
+
+    public static final String STATUS_ACTIVE = "ACTIVE";
+    public static final String STATUS_REVERSED = "REVERSED";
+
+    public boolean isReversed() {
+        return STATUS_REVERSED.equals(status);
+    }
 }

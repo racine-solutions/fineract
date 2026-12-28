@@ -67,13 +67,26 @@ class SubscriptionReminderMessagesTest {
     void confirmationStatesThePeriodAndTheNextDueDate() {
         final SubscriptionDetailsData.Payment payment = new SubscriptionDetailsData.Payment("RCP-2027-0001", new BigDecimal("6000000"),
                 "UGX", LocalDate.parse("2027-01-10"), LocalDate.parse("2027-01-15"), LocalDate.parse("2028-01-14"), "ANNUALLY",
-                "MOBILE_MONEY", "Jane Namuli");
+                "MOBILE_MONEY", "Jane Namuli", new BigDecimal("6000000"), BigDecimal.ZERO, BigDecimal.ZERO);
         final SubscriptionReminderMessages.Context c = context("2027-01-10", ExpiryAction.BLOCK_ALL, 0, payment);
         assertThat(SubscriptionReminderMessages.sms(ReminderKind.NEW_SUBSCRIPTION, c)).isEqualTo(
                 "RacinePay: UGX 6,000,000 received for Example Sacco. Covered 15 Jan 2027 to 14 Jan 2028. Next payment due 15 Jan 2028.");
         final SubscriptionReminderMessages.Email email = SubscriptionReminderMessages.email(ReminderKind.NEW_SUBSCRIPTION, c);
         assertThat(email.subject()).isEqualTo("Payment received: RacinePay covered until 14 Jan 2028");
         assertThat(email.html()).contains("<strong>15 Jan 2028</strong>").contains("Dear Jane Namuli and Peter Okello,");
+    }
+
+    @Test
+    void confirmationOfAPartPaymentStatesTheBalance() {
+        final SubscriptionDetailsData.Payment payment = new SubscriptionDetailsData.Payment("RCP-2027-0002", new BigDecimal("1000000"),
+                "UGX", LocalDate.parse("2027-01-10"), LocalDate.parse("2027-01-15"), LocalDate.parse("2028-01-14"), "ANNUALLY",
+                "MOBILE_MONEY", "Jane Namuli", new BigDecimal("2200000"), BigDecimal.ZERO, new BigDecimal("1200000"));
+        final SubscriptionReminderMessages.Context c = context("2027-01-10", ExpiryAction.BLOCK_ALL, 0, payment);
+        assertThat(SubscriptionReminderMessages.sms(ReminderKind.NEW_SUBSCRIPTION, c)).isEqualTo(
+                "RacinePay: UGX 1,000,000 received for Example Sacco. Covered 15 Jan 2027 to 14 Jan 2028. Balance UGX 1,200,000 still due.");
+        final String html = SubscriptionReminderMessages.email(ReminderKind.NEW_SUBSCRIPTION, c).html();
+        assertThat(html).contains("A balance of <strong>UGX 1,200,000</strong> is still due").contains("Subscription price")
+                .contains("UGX 2,200,000").contains("Balance due");
     }
 
     @Test

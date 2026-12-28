@@ -25,8 +25,14 @@ import java.util.List;
 /** Everything the Subscription page shows: status, payments, the MFI's contacts and how to renew. */
 public record SubscriptionDetailsData(SubscriptionStatusData status, List<Payment> payments, List<Contact> contacts, Renewal renewal) {
 
+    /** {@code amount} is what has been paid so far; {@code balance} is what is still owed for the period. */
     public record Payment(String reference, BigDecimal amount, String currency, LocalDate paidOn, LocalDate periodStart,
-            LocalDate periodEnd, String plan, String method, String paidBy) {
+            LocalDate periodEnd, String plan, String method, String paidBy, BigDecimal amountDue, BigDecimal waivedAmount,
+            BigDecimal balance) {
+
+        public boolean owesBalance() {
+            return balance != null && balance.signum() > 0;
+        }
     }
 
     public record Contact(String role, String fullName, String email, String mobile) {

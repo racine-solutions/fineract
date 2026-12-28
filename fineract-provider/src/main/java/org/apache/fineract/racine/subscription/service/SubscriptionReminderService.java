@@ -165,8 +165,8 @@ public class SubscriptionReminderService {
     void sendConfirmations(final LocalDate today) {
         final LocalDateTime seenSince = CommSupport.nowUtc().minusDays(CONFIRM_SEEN_WITHIN_DAYS);
         final List<Map<String, Object>> fresh = jdbcTemplate.queryForList(
-                "select backoffice_id, reference, amount, currency, paid_on, period_start, period_end, plan, method, paid_by "
-                        + "from m_racine_subscription_payment where status = 'ACTIVE' and first_seen_at >= ? "
+                "select backoffice_id, reference, amount, currency, paid_on, period_start, period_end, plan, method, paid_by, "
+                        + "amount_due, waived_amount, balance from m_racine_subscription_payment where status = 'ACTIVE' and first_seen_at >= ? "
                         + "and coalesce(paid_on, period_start) >= ? and period_end >= ? order by period_start",
                 seenSince, today.minusDays(CONFIRM_PAID_WITHIN_DAYS), today);
         if (fresh.isEmpty()) {
@@ -177,7 +177,8 @@ public class SubscriptionReminderService {
             final SubscriptionDetailsData.Payment payment = new SubscriptionDetailsData.Payment((String) row.get("reference"),
                     (java.math.BigDecimal) row.get("amount"), (String) row.get("currency"), localDate(row.get("paid_on")),
                     localDate(row.get("period_start")), localDate(row.get("period_end")), (String) row.get("plan"),
-                    (String) row.get("method"), (String) row.get("paid_by"));
+                    (String) row.get("method"), (String) row.get("paid_by"), (java.math.BigDecimal) row.get("amount_due"),
+                    (java.math.BigDecimal) row.get("waived_amount"), (java.math.BigDecimal) row.get("balance"));
             deliver(ReminderKind.NEW_SUBSCRIPTION, "NEW:" + row.get("backoffice_id"), payment.periodEnd().plusDays(1),
                     context(details, payment, today));
         }

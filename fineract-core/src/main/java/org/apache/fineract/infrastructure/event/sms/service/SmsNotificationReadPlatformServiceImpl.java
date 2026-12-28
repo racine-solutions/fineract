@@ -97,7 +97,7 @@ public class SmsNotificationReadPlatformServiceImpl implements SmsNotificationRe
 
         // The balance right after the last top-up is what "used" is measured against
         final String lastTopUp = "SELECT previous_balance, sms_credit, sms_cost FROM m_sms_notification_account_transaction "
-                + "ORDER BY id DESC " + sqlGenerator.limit(1);
+                + "WHERE status = 'ACTIVE' ORDER BY id DESC " + sqlGenerator.limit(1);
         final Object[] topUp = jdbcTemplate.query(lastTopUp,
                 rs -> rs.next() ? new Object[] { rs.getInt("previous_balance") + rs.getInt("sms_credit"), rs.getBigDecimal("sms_cost") }
                         : new Object[] { account == null || account.getSmsTotalCredit() == null ? 0 : account.getSmsTotalCredit(), null });
@@ -176,7 +176,9 @@ public class SmsNotificationReadPlatformServiceImpl implements SmsNotificationRe
             if (ts != null) {
                 createdOnUtc = ts.toInstant().atOffset(ZoneOffset.UTC);
             }
-            return new SmsWalletTransactionData(id, amount, smsCost, smsCredit, previousBalance, note, createdOnUtc);
+            Timestamp reversed = rs.getTimestamp("reversed_on_utc");
+            return new SmsWalletTransactionData(id, amount, smsCost, smsCredit, previousBalance, note, createdOnUtc, rs.getString("status"),
+                    rs.getString("reversal_reason"), reversed == null ? null : reversed.toInstant().atOffset(ZoneOffset.UTC));
         }
     }
 
@@ -184,7 +186,8 @@ public class SmsNotificationReadPlatformServiceImpl implements SmsNotificationRe
     public Page<SmsWalletTransactionData> retrieveWalletTransactions(final SearchParameters searchParameters) {
         final StringBuilder sqlBuilder = new StringBuilder();
         sqlBuilder.append("SELECT ").append(sqlGenerator.calcFoundRows()).append(" ");
-        sqlBuilder.append("id, amount, sms_cost, sms_credit, previous_balance, note, created_on_utc ");
+        sqlBuilder.append(
+                "id, amount, sms_cost, sms_credit, previous_balance, note, created_on_utc, status, reversal_reason, reversed_on_utc ");
         sqlBuilder.append("FROM m_sms_notification_account_transaction ");
         sqlBuilder.append("ORDER BY created_on_utc DESC");
 
