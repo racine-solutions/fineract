@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.racine.subscription.data.SubscriptionDetailsData;
@@ -112,11 +113,26 @@ public final class SubscriptionSnapshotParser {
         if (amount == null) {
             throw new IllegalArgumentException("payments[" + id + "]: amount is required");
         }
+        // Pushes from before RMP-75 carry no amountDue: each payment was the full price then.
+        final BigDecimal amountDue = Objects.requireNonNullElse(decimal(p, "amountDue"), amount);
+        final BigDecimal waived = Objects.requireNonNullElse(decimal(p, "waivedAmount"), BigDecimal.ZERO);
+        final BigDecimal balance = Objects.requireNonNullElse(decimal(p, "balance"),
+                amountDue.subtract(amount).subtract(waived).max(BigDecimal.ZERO));
+        notNegative(id, "amount", amount);
+        notNegative(id, "amountDue", amountDue);
+        notNegative(id, "waivedAmount", waived);
+        notNegative(id, "balance", balance);
         final String status = StringUtils.defaultIfBlank(text(p, "status"), "ACTIVE").toUpperCase(Locale.ROOT);
         return new SubscriptionSnapshot.Payment(id, text(p, "reference"), amount,
                 StringUtils.defaultIfBlank(text(p, "currency"), "UGX").toUpperCase(Locale.ROOT), date(p, "paidOn", false), start, end,
                 enumValue(SubscriptionPlan.class, text(p, "plan"), null, "payments[" + id + "].plan"), text(p, "method"), text(p, "paidBy"),
-                !"VOID".equals(status));
+                !"VOID".equals(status), amountDue, waived, balance);
+    }
+
+    private static void notNegative(final long id, final String field, final BigDecimal value) {
+        if (value.signum() < 0) {
+            throw new IllegalArgumentException("payments[" + id + "]: " + field + " can't be negative");
+        }
     }
 
     private static boolean has(final JsonObject o, final String key) {

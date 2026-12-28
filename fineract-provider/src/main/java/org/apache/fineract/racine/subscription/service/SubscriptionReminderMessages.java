@@ -72,8 +72,9 @@ public final class SubscriptionReminderMessages {
         final SubscriptionStatusData s = c.status();
         return switch (kind) {
             case NEW_SUBSCRIPTION -> "RacinePay: " + money(c.payment().amount(), c.payment().currency()) + " received for " + inst
-                    + ". Covered " + date(c.payment().periodStart()) + " to " + date(c.payment().periodEnd()) + ". Next payment due "
-                    + date(c.payment().periodEnd().plusDays(1)) + ".";
+                    + ". Covered " + date(c.payment().periodStart()) + " to " + date(c.payment().periodEnd()) + ". "
+                    + (c.payment().owesBalance() ? "Balance " + money(c.payment().balance(), c.payment().currency()) + " still due."
+                            : "Next payment due " + date(c.payment().periodEnd().plusDays(1)) + ".");
             case DUE_DATE -> s.graceDays() > 0
                     ? "RacinePay: " + inst + " subscription was due today. " + payBy(c.renewal()) + " by " + date(s.graceEndsOn())
                             + " to avoid " + (readOnly(s) ? "read-only mode" : "sign-in being paused") + "." + help
@@ -100,8 +101,12 @@ public final class SubscriptionReminderMessages {
                         "Covered until " + date(p.periodEnd()) + ".", c,
                         esc("Thank you. We have received " + money(p.amount(), p.currency()) + " for " + inst
                                 + "'s RacinePay subscription. It covers " + date(p.periodStart()) + " to " + date(p.periodEnd()) + ".")
-                                + " The next payment is due on <strong>" + esc(date(next)) + "</strong>.",
-                        rows(row("Amount paid", money(p.amount(), p.currency())),
+                                + (p.owesBalance()
+                                        ? " A balance of <strong>" + esc(money(p.balance(), p.currency())) + "</strong> is still due."
+                                        : " The next payment is due on <strong>" + esc(date(next)) + "</strong>."),
+                        rows(p.owesBalance() && p.amountDue() != null ? row("Subscription price", money(p.amountDue(), p.currency())) : "",
+                                row("Amount paid", money(p.amount(), p.currency())),
+                                p.owesBalance() ? row("Balance due", money(p.balance(), p.currency())) : "",
                                 row("Period covered", date(p.periodStart()) + " – " + date(p.periodEnd())),
                                 row("Next payment due", date(next)))));
             }

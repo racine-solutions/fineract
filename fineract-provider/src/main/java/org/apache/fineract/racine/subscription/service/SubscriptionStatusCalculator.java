@@ -65,7 +65,7 @@ public final class SubscriptionStatusCalculator {
             level = today.isBefore(restrictedFrom) ? SubscriptionLevel.GRACE : SubscriptionLevel.EXPIRED;
         }
         return new SubscriptionStatusData(level, run.plan(), run.start(), run.end(), dueDate, daysLeft, onExpiry, graceDays, graceEndsOn,
-                restrictedFrom, lastSyncedAt);
+                restrictedFrom, lastSyncedAt, null);
     }
 
     static SubscriptionLevel levelBeforeDue(final SubscriptionPlan plan, final long daysLeft) {

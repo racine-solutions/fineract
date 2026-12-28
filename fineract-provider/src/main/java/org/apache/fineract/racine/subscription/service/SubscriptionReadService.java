@@ -58,17 +58,28 @@ public class SubscriptionReadService {
                 (rs, n) -> new PaidPeriod(rs.getObject("period_start", LocalDate.class), rs.getObject("period_end", LocalDate.class),
                         SubscriptionPlan.valueOf(rs.getString("plan"))));
         return SubscriptionStatusCalculator.calculate(periods, ExpiryAction.valueOf((String) row.get("on_expiry")),
-                ((Number) row.get("grace_days")).intValue(), today, CommSupport.utcText(dateTime(row.get("last_synced_at"))));
+                ((Number) row.get("grace_days")).intValue(), today, CommSupport.utcText(dateTime(row.get("last_synced_at"))))
+                .withOutstanding(outstanding());
+    }
+
+    /** The unpaid balance across active subscriptions, or null when nothing is owed. */
+    private SubscriptionStatusData.Outstanding outstanding() {
+        final List<SubscriptionStatusData.Outstanding> owed = jdbcTemplate.query(
+                "select sum(balance) as balance, max(currency) as currency from m_racine_subscription_payment "
+                        + "where status = 'ACTIVE' and balance > 0",
+                (rs, n) -> new SubscriptionStatusData.Outstanding(rs.getBigDecimal("balance"), rs.getString("currency")));
+        return owed.isEmpty() || owed.get(0).balance() == null || owed.get(0).balance().signum() <= 0 ? null : owed.get(0);
     }
 
     public SubscriptionDetailsData details() {
         final List<SubscriptionDetailsData.Payment> payments = jdbcTemplate.query(
-                "select reference, amount, currency, paid_on, period_start, period_end, plan, method, paid_by "
-                        + "from m_racine_subscription_payment where status = 'ACTIVE' order by period_start desc, id desc",
+                "select reference, amount, currency, paid_on, period_start, period_end, plan, method, paid_by, amount_due, "
+                        + "waived_amount, balance from m_racine_subscription_payment where status = 'ACTIVE' "
+                        + "order by period_start desc, id desc",
                 (rs, n) -> new SubscriptionDetailsData.Payment(rs.getString("reference"), rs.getBigDecimal("amount"),
                         rs.getString("currency"), rs.getObject("paid_on", LocalDate.class), rs.getObject("period_start", LocalDate.class),
-                        rs.getObject("period_end", LocalDate.class), rs.getString("plan"), rs.getString("method"),
-                        rs.getString("paid_by")));
+                        rs.getObject("period_end", LocalDate.class), rs.getString("plan"), rs.getString("method"), rs.getString("paid_by"),
+                        rs.getBigDecimal("amount_due"), rs.getBigDecimal("waived_amount"), rs.getBigDecimal("balance")));
         final List<SubscriptionDetailsData.Contact> contacts = jdbcTemplate.query(
                 "select role, full_name, email, mobile from m_racine_subscription_contact order by id",
                 (rs, n) -> new SubscriptionDetailsData.Contact(rs.getString("role"), rs.getString("full_name"), rs.getString("email"),

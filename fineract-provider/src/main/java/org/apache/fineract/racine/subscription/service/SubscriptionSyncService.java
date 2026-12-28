@@ -107,18 +107,18 @@ public class SubscriptionSyncService {
         }
         for (SubscriptionSnapshot.Payment p : payments) {
             final Object[] values = { p.reference(), p.amount(), p.currency(), p.paidOn(), p.periodStart(), p.periodEnd(), p.plan().name(),
-                    p.method(), p.paidBy(), p.active() ? "ACTIVE" : "VOID", p.backofficeId() };
+                    p.method(), p.paidBy(), p.active() ? "ACTIVE" : "VOID", p.amountDue(), p.waivedAmount(), p.balance(),
+                    p.backofficeId() };
             if (existing.contains(p.backofficeId())) {
-                jdbcTemplate.update(
-                        "update m_racine_subscription_payment set reference = ?, amount = ?, currency = ?, paid_on = ?, "
-                                + "period_start = ?, period_end = ?, plan = ?, method = ?, paid_by = ?, status = ? where backoffice_id = ?",
-                        values);
+                jdbcTemplate.update("update m_racine_subscription_payment set reference = ?, amount = ?, currency = ?, paid_on = ?, "
+                        + "period_start = ?, period_end = ?, plan = ?, method = ?, paid_by = ?, status = ?, amount_due = ?, waived_amount = ?, "
+                        + "balance = ? where backoffice_id = ?", values);
             } else {
                 final Object[] withSeen = Arrays.copyOf(values, values.length + 1);
                 withSeen[values.length] = now;
                 jdbcTemplate.update("insert into m_racine_subscription_payment (reference, amount, currency, paid_on, period_start, "
-                        + "period_end, plan, method, paid_by, status, backoffice_id, first_seen_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        withSeen);
+                        + "period_end, plan, method, paid_by, status, amount_due, waived_amount, balance, backoffice_id, first_seen_at) "
+                        + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", withSeen);
             }
         }
     }

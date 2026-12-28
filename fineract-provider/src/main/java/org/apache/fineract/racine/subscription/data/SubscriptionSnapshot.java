@@ -29,8 +29,14 @@ import org.apache.fineract.racine.subscription.domain.SubscriptionPlan;
 public record SubscriptionSnapshot(String tenantCode, OffsetDateTime sentAt, ExpiryAction onExpiry, int graceDays, List<Payment> payments,
         List<Contact> contacts, SubscriptionDetailsData.Renewal renewal) {
 
+    /**
+     * One subscription. A subscription can be paid in parts (RMP-75), so {@code amount} is what has been paid so far,
+     * {@code amountDue} its full price, {@code waivedAmount} what Racine wrote off and {@code balance} what is still
+     * owed.
+     */
     public record Payment(long backofficeId, String reference, BigDecimal amount, String currency, LocalDate paidOn, LocalDate periodStart,
-            LocalDate periodEnd, SubscriptionPlan plan, String method, String paidBy, boolean active) {
+            LocalDate periodEnd, SubscriptionPlan plan, String method, String paidBy, boolean active, BigDecimal amountDue,
+            BigDecimal waivedAmount, BigDecimal balance) {
     }
 
     public record Contact(String role, String fullName, String email, String mobile) {

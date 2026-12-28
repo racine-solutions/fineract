@@ -55,6 +55,44 @@ class SubscriptionSnapshotParserTest {
     }
 
     @Test
+    void aPushFromBeforePartPaymentsCountsEachPaymentAsPaidInFull() {
+        final SubscriptionSnapshot.Payment p = SubscriptionSnapshotParser.parse(PUSH).payments().get(0);
+        assertThat(p.amountDue()).isEqualByComparingTo("6000000");
+        assertThat(p.waivedAmount()).isEqualByComparingTo("0");
+        assertThat(p.balance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void readsThePriceWaiverAndBalanceOfAPartPaidSubscription() {
+        final SubscriptionSnapshot.Payment p = SubscriptionSnapshotParser.parse("""
+                {"payments":[{"backofficeId":9,"amount":1000000,"amountDue":2200000,"waivedAmount":200000,"balance":1000000,
+                  "periodStart":"2027-05-09","periodEnd":"2028-05-08","plan":"ANNUALLY"}]}
+                """).payments().get(0);
+        assertThat(p.amount()).isEqualByComparingTo("1000000");
+        assertThat(p.amountDue()).isEqualByComparingTo("2200000");
+        assertThat(p.waivedAmount()).isEqualByComparingTo("200000");
+        assertThat(p.balance()).isEqualByComparingTo("1000000");
+    }
+
+    @Test
+    void aMissingBalanceIsWorkedOutFromThePriceAndPayments() {
+        final SubscriptionSnapshot.Payment p = SubscriptionSnapshotParser.parse("""
+                {"payments":[{"backofficeId":9,"amount":700000,"amountDue":2200000,
+                  "periodStart":"2027-05-09","periodEnd":"2028-05-08","plan":"ANNUALLY"}]}
+                """).payments().get(0);
+        assertThat(p.balance()).isEqualByComparingTo("1500000");
+    }
+
+    @Test
+    void refusesANegativeBalance() {
+        assertThatThrownBy(() -> SubscriptionSnapshotParser
+                .parse("""
+                        {"payments":[{"backofficeId":9,"amount":1,"balance":-5,"periodStart":"2027-05-09","periodEnd":"2028-05-08","plan":"ANNUALLY"}]}
+                        """))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("balance can't be negative");
+    }
+
+    @Test
     void missingSettingsFallBackToBlockAllWithNoGrace() {
         final SubscriptionSnapshot s = SubscriptionSnapshotParser.parse("{\"payments\":[]}");
         assertThat(s.onExpiry()).isEqualTo(ExpiryAction.BLOCK_ALL);
