@@ -48,4 +48,11 @@ public class SmsWalletTransactionData {
 
     /** UTC timestamp when the transaction was recorded. */
     private OffsetDateTime createdOnUtc;
+
+    /** ACTIVE, or REVERSED once the top-up was taken back off the account. */
+    private String status;
+
+    private String reversalReason;
+
+    private OffsetDateTime reversedOnUtc;
 }

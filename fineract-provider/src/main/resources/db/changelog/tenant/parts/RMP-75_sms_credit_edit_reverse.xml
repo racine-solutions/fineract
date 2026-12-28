@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements. See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership. The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied. See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+-->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+    <!-- An SMS top-up can be corrected after it was captured, or reversed when the payment it was given against never
+         came. A reversed top-up stays on record with who reversed it, when and why. -->
+    <changeSet id="rmp75-sms-1-credit-reversal-columns" author="racine">
+        <addColumn tableName="m_sms_notification_account_transaction">
+            <column name="status" type="VARCHAR(10)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reversal_reason" type="VARCHAR(500)"/>
+            <column name="reversed_on_utc" type="timestamp"/>
+            <column name="reversed_by" type="bigint">
+                <constraints nullable="true" foreignKeyName="FK_m_sms_notification_account_txn-reversed_by" references="m_appuser(id)"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="rmp75-sms-2-update-credit-permission" author="racine">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM m_permission WHERE code = 'UPDATECREDIT_SMS_NOTIFICATION_ACCOUNT'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="configuration"/>
+            <column name="code" value="UPDATECREDIT_SMS_NOTIFICATION_ACCOUNT"/>
+            <column name="entity_name" value="SMS_NOTIFICATION_ACCOUNT"/>
+            <column name="action_name" value="UPDATECREDIT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+    <changeSet id="rmp75-sms-3-reverse-credit-permission" author="racine">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM m_permission WHERE code = 'REVERSECREDIT_SMS_NOTIFICATION_ACCOUNT'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="configuration"/>
+            <column name="code" value="REVERSECREDIT_SMS_NOTIFICATION_ACCOUNT"/>
+            <column name="entity_name" value="SMS_NOTIFICATION_ACCOUNT"/>
+            <column name="action_name" value="REVERSECREDIT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

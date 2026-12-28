@@ -3806,6 +3806,22 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder updateSmsNotificationAccountCredit(final Long transactionId) {
+        this.actionName = "UPDATECREDIT";
+        this.entityName = "SMS_NOTIFICATION_ACCOUNT";
+        this.entityId = transactionId;
+        this.href = "/sms/credit/" + transactionId;
+        return this;
+    }
+
+    public CommandWrapperBuilder reverseSmsNotificationAccountCredit(final Long transactionId) {
+        this.actionName = "REVERSECREDIT";
+        this.entityName = "SMS_NOTIFICATION_ACCOUNT";
+        this.entityId = transactionId;
+        this.href = "/sms/credit/" + transactionId + "/reverse";
+        return this;
+    }
+
     public CommandWrapperBuilder chargeOff(final Long loanId) {
         this.actionName = ACTION_CHARGEOFF;
         this.entityName = ENTITY_LOAN;

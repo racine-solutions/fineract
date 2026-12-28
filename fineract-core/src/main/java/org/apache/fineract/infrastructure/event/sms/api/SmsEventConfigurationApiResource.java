@@ -18,6 +18,7 @@
  */
 package org.apache.fineract.infrastructure.event.sms.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.ws.rs.Consumes;
@@ -26,6 +27,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
@@ -161,5 +163,32 @@ public class SmsEventConfigurationApiResource {
                 .build();
         final CommandProcessingResult result = commandWritePlatformService.logCommandSource(commandRequest);
         return jsonSerializer.serialize(result);
+    }
+
+    @PUT
+    @Path("/credit/{transactionId}")
+    @Consumes({ MediaType.APPLICATION_JSON })
+    @Produces({ MediaType.APPLICATION_JSON })
+    @Operation(summary = "Correct an SMS top-up", description = "Changes the amount, SMS cost or note of a top-up captured wrongly. "
+            + "The SMS units are worked out again and only the difference is applied to the balance.")
+    public String updateSmsCredit(@PathParam("transactionId") final Long transactionId,
+            @Parameter(hidden = true) final String apiRequestBodyAsJson) {
+        context.authenticatedUser();
+        final CommandWrapper commandRequest = new CommandWrapperBuilder().updateSmsNotificationAccountCredit(transactionId)
+                .withJson(apiRequestBodyAsJson).build();
+        return jsonSerializer.serialize(commandWritePlatformService.logCommandSource(commandRequest));
+    }
+
+    @POST
+    @Path("/credit/{transactionId}/reverse")
+    @Consumes({ MediaType.APPLICATION_JSON })
+    @Produces({ MediaType.APPLICATION_JSON })
+    @Operation(summary = "Reverse an SMS top-up", description = "Takes the top-up's SMS units off the balance. Needs a reason.")
+    public String reverseSmsCredit(@PathParam("transactionId") final Long transactionId,
+            @Parameter(hidden = true) final String apiRequestBodyAsJson) {
+        context.authenticatedUser();
+        final CommandWrapper commandRequest = new CommandWrapperBuilder().reverseSmsNotificationAccountCredit(transactionId)
+                .withJson(apiRequestBodyAsJson).build();
+        return jsonSerializer.serialize(commandWritePlatformService.logCommandSource(commandRequest));
     }
 }

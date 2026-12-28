@@ -34,4 +34,16 @@ public interface SmsAccountCreditWritePlatformService {
      * @return {@link CommandProcessingResult} containing the new transaction entity id and changes map
      */
     CommandProcessingResult creditAccount(JsonCommand command);
+
+    /**
+     * Corrects a top-up that was captured wrongly. Any of amount, smsCost and note may be sent; the units are worked
+     * out again and only the difference is applied to the account. A reversed top-up can't be changed.
+     */
+    CommandProcessingResult updateCredit(Long transactionId, JsonCommand command);
+
+    /**
+     * Takes a top-up back off the account (e.g. credit given on a promise that was never paid). Needs a reason. The
+     * balance may go below zero if the units were already used; sending stops until the next top-up covers it.
+     */
+    CommandProcessingResult reverseCredit(Long transactionId, JsonCommand command);
 }

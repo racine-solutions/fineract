@@ -266,4 +266,5 @@
     <include file="parts/RPAY-145_release_note_viewed.xml" relativeToChangelogFile="true"/>
     <include file="parts/RPAY-149_tenant_subscription.xml" relativeToChangelogFile="true"/>
     <include file="parts/RMP-75_subscription_balance.xml" relativeToChangelogFile="true"/>
+    <include file="parts/RMP-75_sms_credit_edit_reverse.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
